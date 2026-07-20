@@ -13,6 +13,7 @@ struct DetectionSettings: Codable, Equatable {
     var isToneModelEnabled = true
     /// Sentiment at or below this value (-1 is most negative) is flagged.
     var negativeToneThreshold: Double = -0.45
+    var excludedApplicationBundleIDs: [String] = []
     var customTerms: [CustomTerm] = []
 
     static let `default` = DetectionSettings()
@@ -49,6 +50,26 @@ final class DetectionSettingsStore: ObservableObject {
     }
 
     func reset() { value = .default }
+
+    func addExcludedApplication(bundleID: String) {
+        let cleaned = bundleID.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard !cleaned.isEmpty, !value.excludedApplicationBundleIDs.contains(cleaned) else { return }
+        value.excludedApplicationBundleIDs.append(cleaned)
+        value.excludedApplicationBundleIDs.sort()
+    }
+
+    func removeExcludedApplications(at offsets: IndexSet) {
+        value.excludedApplicationBundleIDs.remove(atOffsets: offsets)
+    }
+
+    func removeExcludedApplication(bundleID: String) {
+        value.excludedApplicationBundleIDs.removeAll { $0 == bundleID.lowercased() }
+    }
+
+    func excludes(bundleID: String?) -> Bool {
+        guard let bundleID = bundleID?.lowercased() else { return false }
+        return value.excludedApplicationBundleIDs.contains(bundleID)
+    }
 
     private func save() {
         guard let data = try? JSONEncoder().encode(value) else { return }
