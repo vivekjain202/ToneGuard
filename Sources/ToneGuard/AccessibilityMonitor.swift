@@ -8,6 +8,8 @@ final class AccessibilityMonitor: ObservableObject {
     @Published private(set) var hasPermission = AXIsProcessTrusted()
     @Published private(set) var isMonitoring = false
     @Published private(set) var statusMessage = "Waiting to monitor a focused editor."
+    @Published private(set) var lastExternalApplicationName = "No external app scanned yet"
+    @Published private(set) var lastExternalApplicationBundleID: String?
     let accessibilityClientPath = Bundle.main.bundleURL.path
     let accessibilityClientIdentifier = Bundle.main.bundleIdentifier ?? "Missing bundle identifier"
     let settings = DetectionSettingsStore()
@@ -137,6 +139,15 @@ final class AccessibilityMonitor: ObservableObject {
             return
         }
 
+        let frontmost = NSWorkspace.shared.frontmostApplication
+        lastExternalApplicationName = frontmost?.localizedName ?? "Unknown app"
+        lastExternalApplicationBundleID = frontmost?.bundleIdentifier
+        if settings.excludes(bundleID: frontmost?.bundleIdentifier) {
+            statusMessage = "\(lastExternalApplicationName) is excluded from ToneGuard scanning."
+            clearIfNeeded()
+            return
+        }
+
         if isTerminalTranscriptApp() {
             statusMessage = "Terminal transcript scanning is disabled: macOS exposes its full window instead of the current input line."
             clearIfNeeded()
@@ -170,7 +181,7 @@ final class AccessibilityMonitor: ObservableObject {
         }
 
         let matches = detector.detect(in: text, settings: settings.value)
-        let appName = frontmostAppName()
+        let appName = lastExternalApplicationName
         let overlayVisible = overlay?.show(matches: matches, in: editor) ?? false
         record("Focused app=\(appName), matches=\(matches.count), overlayVisible=\(overlayVisible). \(overlay?.lastDiagnostic ?? "Overlay controller missing.")")
         if matches.isEmpty {

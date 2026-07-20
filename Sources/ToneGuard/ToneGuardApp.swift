@@ -12,7 +12,7 @@ struct ToneGuardApp: App {
         .menuBarExtraStyle(.window)
 
         Settings {
-            SettingsView(settings: appModel.monitor.settings)
+            SettingsView(monitor: appModel.monitor)
                 .frame(minWidth: 480, minHeight: 440)
         }
     }
